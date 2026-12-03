@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+*$py.class
+output/
+ckpts/
+data/
+demo_images/
+tensorboard_logs/
+guided-diffusion/
+*.pt
+*.pth
+*.ckpt
+*.npz
+.DS_Store

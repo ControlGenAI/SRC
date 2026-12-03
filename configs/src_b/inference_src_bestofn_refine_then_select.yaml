@@ -1,0 +1,70 @@
+# Joint Best-of-N + SRC Inference Config -- Setup A (Refine-then-Select)
+# Draws N fully SRC-refined candidates (K=4, R=2, 550 NFE each) and selects the best via
+# FIDOracleVerifier. Achieves FID = 3.81 at NFE = 4400 (N=8) on ImageNet-256.
+# Run with:
+#   bash run_inference.sh configs/src_b/inference_src_bestofn_refine_then_select.yaml --n_candidates 8
+
+ckpt_path: output/src_b_stage3_src_210k/checkpoints/0210000.pt
+
+data:
+  data_path: data/imagenet256_latents/imagenet_train_256
+  fid_reference_file: datasets/VIRTUAL_imagenet256_labeled.npz
+  image_size: 256
+  num_classes: 1000
+  num_workers: 8
+  latent_norm: true
+  latent_multiplier: 1.0
+
+vae:
+  model_name: vavae_f16d32
+  downsample_ratio: 16
+
+model:
+  model_type: LightningDiT-B-SelfGuide/1
+  use_qknorm: true
+  use_swiglu: true
+  use_rope: false
+  use_rmsnorm: true
+  wo_shift: false
+  in_chans: 32
+  trainable_pos_embed: true
+  separate_s_embedder: true
+  add_offset_to_s: true
+
+train:
+  global_seed: 0
+  output_dir: output
+  exp_name: src_b_bestofn_setup_a
+
+self-guidance:
+  sc_inference_mode: dynamic_scout_fixed_dt
+  scout_dt: 0.02
+  scout_num_steps: 4
+  scout_rounds: 2
+  scout_active_pct: 1.0
+  shifted_t: false
+
+transport:
+  path_type: Linear
+  prediction: velocity
+  loss_weight: null
+  sample_eps: null
+  train_eps: null
+  use_lognorm: true
+  use_cosine_loss: true
+
+sample:
+  mode: ODE
+  sampling_method: euler
+  verifier_model: fid
+  N_candidates: 8
+  atol: 0.000001
+  rtol: 0.001
+  reverse: false
+  likelihood: false
+  num_sampling_steps: 50
+  cfg_scale: 5.0
+  per_proc_batch_size: 2
+  fid_num: 10000
+  cfg_interval_start: 0.11
+  timestep_shift: 0.3

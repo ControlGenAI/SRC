@@ -1,0 +1,74 @@
+# Stage 1 (0 -> 120k): Vanilla Self-Conditioning Pretraining (LightningDiT-B)
+# Train with: bash run_train_src.sh configs/src_b/stage1_selfcond.yaml
+
+data:
+  data_path: data/imagenet256_latents/imagenet_train_256
+  fid_reference_file: datasets/VIRTUAL_imagenet256_labeled.npz
+  image_size: 256
+  num_classes: 1000
+  num_workers: 8
+  latent_norm: true
+  latent_multiplier: 1.0
+
+vae:
+  model_name: vavae_f16d32
+  downsample_ratio: 16
+
+model:
+  model_type: LightningDiT-B-SelfGuide/1
+  use_qknorm: true
+  use_swiglu: true
+  use_rope: false
+  use_rmsnorm: true
+  wo_shift: false
+  in_chans: 32
+  trainable_pos_embed: true
+  separate_s_embedder: true
+  add_offset_to_s: true
+
+train:
+  max_steps: 120000
+  global_batch_size: 256
+  global_seed: 0
+  output_dir: output
+  exp_name: src_b_stage1_selfcond_120k
+  log_every: 100
+  ckpt_every: 10000
+  sample_every: 10000
+  resume: false
+
+optimizer:
+  lr: 0.00015
+  beta2: 0.95
+
+self-guidance:
+  sc_rate: 0.5
+  sc_t: current
+  sc_inference_mode: current
+  shifted_t: false
+
+transport:
+  path_type: Linear
+  prediction: velocity
+  loss_weight: null
+  sample_eps: null
+  train_eps: null
+  training_loss: self_guidance
+  use_lognorm: true
+  use_cosine_loss: true
+
+sample:
+  mode: ODE
+  sampling_method: euler
+  verifier_model: naive
+  N_candidates: 1
+  atol: 0.000001
+  rtol: 0.001
+  reverse: false
+  likelihood: false
+  num_sampling_steps: 50
+  cfg_scale: 5.0
+  per_proc_batch_size: 4
+  fid_num: 10000
+  cfg_interval_start: 0.11
+  timestep_shift: 0.3

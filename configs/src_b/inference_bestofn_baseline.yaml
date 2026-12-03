@@ -1,0 +1,59 @@
+# FID-Oracle Best-of-N Baseline Inference Config (plain LightningDiT-B/1, no self-conditioning)
+# Draws N independent candidates per batch and selects the batch minimizing staged FID
+# against the reference ImageNet-256 statistics (verifiers/fid_oracle.py).
+# Run with:
+#   bash run_inference.sh configs/src_b/inference_bestofn_baseline.yaml --n_candidates 8
+
+ckpt_path: output/lightningdit_b_base_60k/checkpoints/0060000.pt
+
+data:
+  data_path: data/imagenet256_latents/imagenet_train_256
+  fid_reference_file: datasets/VIRTUAL_imagenet256_labeled.npz
+  image_size: 256
+  num_classes: 1000
+  num_workers: 8
+  latent_norm: true
+  latent_multiplier: 1.0
+
+vae:
+  model_name: vavae_f16d32
+  downsample_ratio: 16
+
+model:
+  model_type: LightningDiT-B/1
+  use_qknorm: false
+  use_swiglu: true
+  use_rope: true
+  use_rmsnorm: true
+  wo_shift: false
+  in_chans: 32
+
+train:
+  global_seed: 0
+  output_dir: output
+  exp_name: base_b_bestofn_fid_oracle
+
+transport:
+  path_type: Linear
+  prediction: velocity
+  loss_weight: null
+  sample_eps: null
+  train_eps: null
+  use_lognorm: true
+  use_cosine_loss: true
+
+sample:
+  mode: ODE
+  sampling_method: euler
+  verifier_model: fid
+  N_candidates: 8
+  atol: 0.000001
+  rtol: 0.001
+  reverse: false
+  likelihood: false
+  num_sampling_steps: 50
+  cfg_scale: 5.0
+  per_proc_batch_size: 4
+  fid_num: 10000
+  cfg_interval_start: 0.11
+  timestep_shift: 0.3
